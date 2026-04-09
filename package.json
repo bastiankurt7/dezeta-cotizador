@@ -1,0 +1,20 @@
+{
+  "name": "dezeta-cotizador",
+  "version": "1.0.0",
+  "description": "DEZETA Cotizador de Equipos Medicos - Mindray",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "docx": "^9.6.1",
+    "express": "^5.2.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

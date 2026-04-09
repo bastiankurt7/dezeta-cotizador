@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cotizador DEZETA</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0B3C6E; --navy-light: #185FA5; --navy-bg: #E6F1FB;
+    --green: #0F6E56; --green-light: #1D9E75; --green-bg: #EAF3DE;
+    --amber: #BA7517; --amber-bg: #FAEEDA;
+    --red-text: #993C1D; --red-bg: #FAECE7;
+    --gray-50: #F8FAFC; --gray-100: #F1F5F9; --gray-200: #E2E8F0;
+    --gray-400: #94A3B8; --gray-600: #475569; --gray-900: #0F172A;
+    --radius: 10px; --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,.10);
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--gray-100); color: var(--gray-900); font-size: 14px; line-height: 1.5; }
+
+  /* Layout */
+  .shell { min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { background: var(--navy); color: #fff; padding: 0 24px; height: 52px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-md); }
+  .topbar-logo { font-size: 13px; font-weight: 700; letter-spacing: .08em; background: rgba(255,255,255,.15); padding: 3px 10px; border-radius: 5px; }
+  .topbar-title { font-size: 15px; font-weight: 500; }
+  .topbar-right { margin-left: auto; display: flex; gap: 8px; }
+  .main { flex: 1; padding: 24px; max-width: 1000px; margin: 0 auto; width: 100%; }
+
+  /* Steps */
+  .steps { display: flex; align-items: center; margin-bottom: 24px; gap: 0; }
+  .step { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--gray-400); white-space: nowrap; }
+  .step.active { color: var(--navy); font-weight: 600; }
+  .step.done { color: var(--gray-600); }
+  .step-n { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--gray-200); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .step.active .step-n { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .step.done .step-n { background: var(--green); color: #fff; border-color: var(--green); }
+  .step-sep { flex: 1; max-width: 36px; height: 1px; background: var(--gray-200); margin: 0 6px; }
+
+  /* Buttons */
+  .btn { padding: 8px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--gray-200); background: #fff; color: var(--gray-900); transition: all .12s; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+  .btn:hover { background: var(--gray-100); border-color: var(--gray-400); }
+  .btn:active { transform: scale(.98); }
+  .btn-navy { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn-navy:hover { background: var(--navy-light); border-color: var(--navy-light); }
+  .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-green:hover { background: var(--green-light); border-color: var(--green-light); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* Cards */
+  .card { background: #fff; border-radius: var(--radius); border: 1px solid var(--gray-200); box-shadow: var(--shadow); }
+  .card-body { padding: 16px 20px; }
+  .section-label { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 10px; }
+
+  /* Specialty grid */
+  .spec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
+  .spec-card { background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: all .12s; }
+  .spec-card:hover { border-color: var(--navy-light); background: var(--navy-bg); }
+  .spec-card.sel { border: 2px solid var(--navy); background: var(--navy-bg); }
+  .spec-icon { font-size: 22px; margin-bottom: 8px; }
+  .spec-name { font-size: 13px; font-weight: 600; color: var(--gray-900); }
+  .spec-hint { font-size: 11px; color: var(--gray-400); margin-top: 3px; }
+
+  /* Equipment list */
+  .equip-list { display: flex; flex-direction: column; gap: 8px; }
+  .equip-row { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 14px 18px; cursor: pointer; transition: all .12s; }
+  .equip-row:hover { border-color: var(--navy-light); }
+  .equip-row.sel { border: 2px solid var(--navy); background: var(--navy-bg); }
+  .tier-pill { font-size: 10px; font-weight: 600; padding: 2px 9px; border-radius: 4px; }
+  .t-prem { background: var(--navy-bg); color: #0C447C; }
+  .t-mid  { background: var(--green-bg); color: #27500A; }
+  .t-entry{ background: var(--gray-100); color: var(--gray-600); }
+  .socket-pill { font-size: 10px; font-weight: 600; padding: 2px 9px; border-radius: 4px; background: var(--amber-bg); color: var(--amber); }
+  .equip-info { flex: 1; }
+  .equip-model { font-size: 15px; font-weight: 600; color: var(--gray-900); margin-top: 5px; }
+  .equip-desc  { font-size: 12px; color: var(--gray-600); margin-top: 2px; }
+  .price-col   { text-align: right; flex-shrink: 0; }
+  .price-main  { font-size: 17px; font-weight: 700; color: var(--gray-900); }
+  .price-sub   { font-size: 10px; color: var(--gray-400); margin-top: 2px; }
+  .price-gs    { font-size: 12px; color: var(--gray-600); }
+
+  /* Transductores / addons */
+  .tx-counter { display: flex; align-items: center; gap: 12px; background: var(--gray-100); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 12px; }
+  .tx-count-num { font-size: 26px; font-weight: 700; color: var(--navy); min-width: 32px; text-align: center; }
+  .tx-dots { display: flex; gap: 5px; }
+  .tx-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--gray-200); }
+  .tx-dot.base  { background: var(--navy); border-color: var(--navy); }
+  .tx-dot.extra { background: var(--green); border-color: var(--green); }
+  .tx-dot.miss  { border-color: var(--red-text); }
+  .info-box { background: var(--amber-bg); border: 1px solid #EF9F27; border-radius: var(--radius-sm); padding: 9px 13px; font-size: 12px; color: #633806; margin-bottom: 12px; line-height: 1.5; }
+  .cat-sep { font-size: 10px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: .07em; padding: 10px 0 4px; border-bottom: 1px solid var(--gray-200); margin-bottom: 2px; }
+  .addon-row { display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--gray-100); }
+  .addon-row:last-child { border-bottom: none; }
+  .chk { width: 17px; height: 17px; min-width: 17px; border-radius: 4px; border: 1.5px solid var(--gray-200); cursor: pointer; display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all .1s; }
+  .chk.on { background: var(--navy); border-color: var(--navy); }
+  .chk.on::after { content: ""; display: block; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translateY(-1px); }
+  .chk.locked { background: var(--gray-100); border-color: var(--gray-200); cursor: default; }
+  .chk.locked::after { content: ""; display: block; width: 9px; height: 5px; border-left: 2px solid var(--gray-400); border-bottom: 2px solid var(--gray-400); transform: rotate(-45deg) translateY(-1px); }
+  .addon-body { flex: 1; min-width: 0; }
+  .addon-name { font-size: 12px; color: var(--gray-900); line-height: 1.35; }
+  .addon-price { font-size: 11px; margin-top: 2px; }
+  .badge-base { font-size: 10px; background: var(--green-bg); color: #27500A; padding: 1px 6px; border-radius: 3px; margin-left: 5px; }
+  .badge-4d   { font-size: 10px; background: var(--navy-bg); color: #0C447C; padding: 1px 6px; border-radius: 3px; margin-left: 5px; }
+
+  /* Two col config */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cfg-box { background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 14px 16px; }
+  .cfg-title { font-size: 11px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--gray-100); }
+
+  /* Summary / price */
+  .summ-box { background: var(--gray-100); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 16px; }
+  .px-line { display: flex; justify-content: space-between; font-size: 12px; color: var(--gray-600); padding: 3px 0; gap: 8px; }
+  .px-line span:last-child { white-space: nowrap; font-weight: 500; }
+  .px-pos { color: var(--green); }
+  .px-neg { color: var(--red-text); }
+  .px-total { font-size: 18px; font-weight: 700; color: var(--gray-900); display: flex; justify-content: space-between; border-top: 1px solid var(--gray-200); margin-top: 8px; padding-top: 10px; }
+  .px-gs { font-size: 11px; color: var(--gray-400); display: flex; justify-content: space-between; padding-top: 4px; }
+  .px-cuota { font-size: 12px; color: var(--navy); display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid var(--gray-200); margin-top: 6px; font-weight: 500; }
+
+  /* Client form */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--gray-600); }
+  input, select, textarea { border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 13px; font-family: inherit; outline: none; transition: border .12s; background: #fff; }
+  input:focus, select:focus, textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(11,60,110,.1); }
+  textarea { resize: vertical; min-height: 60px; }
+
+  /* Historial */
+  .hist-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--gray-100); }
+  .hist-row:last-child { border-bottom: none; }
+  .hist-client { font-weight: 600; font-size: 13px; }
+  .hist-sub { font-size: 11px; color: var(--gray-400); }
+  .hist-total { font-weight: 700; font-size: 14px; }
+  .empty-state { text-align: center; color: var(--gray-400); padding: 32px 0; font-size: 13px; }
+
+  /* Alerts */
+  .alert-ok { background: var(--green-bg); border: 1px solid #97C459; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: #27500A; display: none; margin-top: 10px; }
+  .alert-ok.show { display: block; }
+  .alert-err { background: var(--red-bg); border: 1px solid #F09595; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: var(--red-text); display: none; margin-top: 10px; }
+  .alert-err.show { display: block; }
+
+  /* Back link */
+  .back-btn { font-size: 12px; color: var(--gray-600); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 14px; background: none; border: none; padding: 0; }
+  .back-btn:hover { color: var(--gray-900); }
+
+  /* Loading spinner */
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Panel visibility */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  @media (max-width: 640px) {
+    .spec-grid { grid-template-columns: 1fr 1fr; }
+    .two-col, .form-grid { grid-template-columns: 1fr; }
+    .main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">DEZETA</div>
+  <div class="topbar-title">Cotizador de Equipos Medicos</div>
+  <div class="topbar-right">
+    <button class="btn btn-sm" onclick="showPanel('hist')">Historial</button>
+    <button class="btn btn-navy btn-sm" onclick="startNew()">+ Nueva cotizacion</button>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- HISTORIAL -->
+<div id="panel-hist" class="panel">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <div class="section-label" style="margin:0;">Cotizaciones guardadas</div>
+    <button class="btn btn-navy btn-sm" onclick="startNew()">+ Nueva cotizacion</button>
+  </div>
+  <div class="card"><div class="card-body">
+    <div id="hist-list"><div class="empty-state">No hay cotizaciones guardadas aun.</div></div>
+  </div></div>
+</div>
+
+<!-- NUEVA COTIZACION -->
+<div id="panel-nueva" class="panel active">
+  <div class="steps" id="steps-bar">
+    <div class="step active" id="st1"><div class="step-n">1</div><span>Especialidad</span></div>
+    <div class="step-sep"></div>
+    <div class="step" id="st2"><div class="step-n">2</div><span>Equipo</span></div>
+    <div class="step-sep"></div>
+    <div class="step" id="st3"><div class="step-n">3</div><span>Transductores</span></div>
+    <div class="step-sep"></div>
+    <div class="step" id="st4"><div class="step-n">4</div><span>Modulos y extras</span></div>
+    <div class="step-sep"></div>
+    <div class="step" id="st5"><div class="step-n">5</div><span>Cliente y precio</span></div>
+  </div>
+
+  <!-- S1 -->
+  <div id="step1">
+    <div class="section-label">Especialidad clinica</div>
+    <div class="spec-grid" id="spec-grid"></div>
+  </div>
+
+  <!-- S2 -->
+  <div id="step2" style="display:none;">
+    <button class="back-btn" onclick="goStep(1)">← Volver</button>
+    <div class="section-label">Equipos sugeridos &middot; <span id="spec-label" style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--gray-900);"></span></div>
+    <div class="equip-list" id="equip-list"></div>
+  </div>
+
+  <!-- S3 -->
+  <div id="step3" style="display:none;">
+    <button class="back-btn" onclick="goStep(2)">← Volver</button>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+      <span style="font-size:16px;font-weight:700;" id="cfg-model"></span>
+      <span class="socket-pill" id="cfg-socket"></span>
+    </div>
+    <div class="info-box" id="combo-info"></div>
+    <div class="tx-counter">
+      <div>
+        <div style="font-size:11px;color:var(--gray-600);margin-bottom:5px;">TX seleccionados</div>
+        <div class="tx-dots" id="tx-dots"></div>
+      </div>
+      <div class="tx-count-num" id="tx-count">3</div>
+      <div style="flex:1;font-size:12px;color:var(--gray-600);" id="tx-msg"></div>
+      <div style="text-align:right;">
+        <div style="font-size:11px;color:var(--gray-600);">Ajuste vs. combo base</div>
+        <div style="font-size:16px;font-weight:700;" id="tx-adj">USD 0</div>
+      </div>
+    </div>
+    <div class="cfg-box" style="margin-bottom:12px;">
+      <div class="cfg-title">Transductores del combo</div>
+      <div id="tx-list"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-navy" onclick="goStep(4)">Continuar &rarr; Modulos y accesorios</button>
+    </div>
+  </div>
+
+  <!-- S4 -->
+  <div id="step4" style="display:none;">
+    <button class="back-btn" onclick="goStep(3)">← Volver</button>
+    <div style="font-size:15px;font-weight:600;margin-bottom:14px;" id="extras-title"></div>
+    <div class="two-col">
+      <div class="cfg-box">
+        <div class="cfg-title">Modulos de software</div>
+        <div id="sw-list"></div>
+      </div>
+      <div class="cfg-box">
+        <div class="cfg-title">Accesorios</div>
+        <div id="acc-list"></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-navy" onclick="goStep(5)">Continuar &rarr; Cliente y precio final</button>
+    </div>
+  </div>
+
+  <!-- S5 -->
+  <div id="step5" style="display:none;">
+    <button class="back-btn" onclick="goStep(4)">← Volver</button>
+    <div class="section-label">Datos del cliente</div>
+    <div class="card" style="margin-bottom:14px;"><div class="card-body">
+      <div class="form-grid">
+        <div class="field"><label>Cliente / Institucion</label><input type="text" id="f-client" placeholder="Ej: Clinica Santa Rosa"></div>
+        <div class="field"><label>RUC / CI</label><input type="text" id="f-ruc" placeholder="RUC o cedula"></div>
+        <div class="field"><label>Contacto</label><input type="text" id="f-contact" placeholder="Nombre del contacto"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="f-date"></div>
+        <div class="field"><label>Ejecutivo comercial</label>
+          <select id="f-exec">
+            <option>Ana Samaniego</option>
+            <option>Sebastian Rubesa</option>
+          </select>
+        </div>
+        <div class="field"><label>Condicion de pago</label>
+          <select id="f-pay" onchange="renderPricePanel()">
+            <option value="contado">Contado</option>
+            <option value="cuotas">30% anticipo + 36 cuotas DEZETA</option>
+            <option value="30dias">30 dias</option>
+            <option value="licit">Licitacion publica</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Observaciones</label>
+        <textarea id="f-obs" placeholder="Condiciones especiales, garantia extendida, etc."></textarea>
+      </div>
+    </div></div>
+
+    <!-- Resumen de precio -->
+    <div class="section-label">Resumen de la cotizacion</div>
+    <div class="summ-box" id="price-panel"></div>
+
+    <div class="alert-ok" id="saved-alert">Cotizacion guardada correctamente en el historial.</div>
+    <div class="alert-err" id="err-alert"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-navy" onclick="guardarCot()">Guardar cotizacion</button>
+      <button class="btn btn-green" id="btn-docx" onclick="generarDocx()">
+        <span id="btn-docx-label">Descargar DOCX</span>
+      </button>
+    </div>
+    <div style="font-size:11px;color:var(--gray-400);margin-top:8px;">
+      El DOCX incluye membrete con logo DEZETA, fotos del equipo, especificaciones completas y condiciones de venta.
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+// ─── CATÁLOGO (espejo del server) ─────────────────────────────────────────
+var ESPECIALIDADES = [
+  { id:"general", nombre:"Radiologia / General",      icono:"🏥", hint:"Abdomen, diagnostico general, urgencias" },
+  { id:"obgyn",   nombre:"Obstetricia & Ginecologia", icono:"🩺", hint:"Embarazo, biometria, 4D, doppler" },
+  { id:"cardio",  nombre:"Cardiologia",               icono:"❤️", hint:"Ecocardiografia, strain, Doppler tisular" },
+  { id:"msk",     nombre:"Musculo-esqueletico",       icono:"🦴", hint:"Tendones, articulaciones, biopsia guiada" },
+  { id:"uci",     nombre:"UCI / Emergencias",         icono:"⚡", hint:"FAST, acceso vascular, portatiles" },
+  { id:"pocus",   nombre:"POCUS / Punto de atencion", icono:"📱", hint:"Compactos, cabecera de cama" },
+];
+
+var EQUIPOS = {
+  MX3:{ label:"MX3",        serie:"MX",      socket:"m", tier:"entry", base:18720, adj_tx_menos:1500, desc:"Portatil compacto, 1 puerto, 256GB SSD. Incluye carrito." },
+  MX5:{ label:"MX5",        serie:"MX",      socket:"m", tier:"mid",   base:24120, adj_tx_menos:1500, desc:"Portatil versatil, 2 puertos, wifi, 256GB SSD. Incluye carrito." },
+  MX7:{ label:"MX7 elite",  serie:"MX",      socket:"s", tier:"mid",   base:31032, adj_tx_menos:1500, desc:"Portatil premium s-socket, iVocal Plus, Auto DFR. Incluye carrito." },
+  N5: { label:"Consona N5", serie:"Consona", socket:"s", tier:"entry", base:28800, adj_tx_menos:2500, desc:"Gama de entrada Consona, 3 puertos, 21.5\", 512GB SSD, gel warmer." },
+  N6: { label:"Consona N6", serie:"Consona", socket:"s", tier:"entry", base:32400, adj_tx_menos:2500, desc:"Gama entrada-media, 4 puertos, 21.5\" tactil, elastografia basica." },
+  N7: { label:"Consona N7", serie:"Consona", socket:"s", tier:"mid",   base:42900, adj_tx_menos:2500, desc:"Gama media-alta, 4 puertos, 21.5\" tactil, Smart Breast/Thyroid." },
+  N8: { label:"Consona N8", serie:"Consona", socket:"s", tier:"prem",  base:49800, adj_tx_menos:2500, desc:"Premium, 5 puertos, 23.8\" tactil, cristal unico SD8-1, Stress Echo." },
+};
+
+var POR_ESPECIALIDAD = {
+  general:["N8","N7","MX7","N6","N5","MX5","MX3"],
+  obgyn:  ["N8","N7","N6","N5","MX7","MX5"],
+  cardio: ["N8","N7","MX7","N6","N5","MX5"],
+  msk:    ["N8","N7","MX7","MX5","N6"],
+  uci:    ["MX7","MX5","MX3"],
+  pocus:  ["MX5","MX7","MX3"],
+};
+
+var TX = {
+  m:[
+    { code:"C5-2m",    nombre:"C5-2m - Convexa 2-5 MHz",               cat:"Convex",        base:true,  price:2760 },
+    { code:"L12-3m",   nombre:"L12-3m - Lineal 3-12 MHz",              cat:"Lineal",        base:true,  price:2760 },
+    { code:"V10-4m",   nombre:"V10-4m - Endocavitaria 4-10 MHz",       cat:"Endocavitaria", base:true,  price:3747 },
+    { code:"C5-2m-e",  nombre:"C5-2m-e - Convexa economica 80 elem",   cat:"Convex",        base:false, price:1750 },
+    { code:"C6-1m",    nombre:"C6-1m - Convexa 1-6 MHz (profunda)",    cat:"Convex",        base:false, price:3994 },
+    { code:"L12-3Wm",  nombre:"L12-3Wm - Lineal ComboWave 3-12 MHz",  cat:"Lineal",        base:false, price:3747 },
+    { code:"L13-3m",   nombre:"L13-3m - Lineal ComboWave 3-13 MHz",   cat:"Lineal",        base:false, price:3994 },
+    { code:"L9-3m",    nombre:"L9-3m - Lineal campo amplio 3-9 MHz",   cat:"Lineal",        base:false, price:6238 },
+    { code:"L18-6m",   nombre:"L18-6m - Lineal alta frec 6-18 MHz",   cat:"Lineal",        base:false, price:6238 },
+    { code:"V10-4m-B", nombre:"V10-4m-B - Endocavitaria mango curvo", cat:"Endocavitaria", base:false, price:3747 },
+    { code:"P4-2m",    nombre:"P4-2m - Phased array 2-4 MHz (adulto)", cat:"Phased Array",  base:false, price:4488 },
+    { code:"P8-2m",    nombre:"P8-2m - Phased array 2-8 MHz (ped.)",  cat:"Phased Array",  base:false, price:6238 },
+    { code:"mC11-3m",  nombre:"mC11-3m - Microconvexa 3-11 MHz",      cat:"Microconvex",   base:false, price:5004 },
+    { code:"D6-2m",    nombre:"D6-2m - 4D volumetrico 2-6 MHz",       cat:"4D",            base:false, is4d:true, price:7495 },
+    { code:"D7-2m",    nombre:"D7-2m - 4D volumetrico 2-7 MHz",       cat:"4D",            base:false, is4d:true, price:9986 },
+  ],
+  s:[
+    { code:"C5-1",    nombre:"C5-1 - Convexa 1-5 MHz (N8/N9)",           cat:"Convex",        base:true,  price:7001 },
+    { code:"L13-3",   nombre:"L13-3 - Lineal 3-13 MHz (N6/N7)",          cat:"Lineal",        base:true,  price:6238 },
+    { code:"V11-3",   nombre:"V11-3 - Endocavitaria 3-11 MHz (N7-N9)",   cat:"Endocavitaria", base:true,  price:7001 },
+    { code:"C5-2s",   nombre:"C5-2s - Convexa 2-5 MHz (MX7)",            cat:"Convex",        base:false, price:5049 },
+    { code:"C11-3",   nombre:"C11-3 - Convexa pediatrica 3-11 MHz",      cat:"Convex",        base:false, price:7001 },
+    { code:"SC5-1N",  nombre:"SC5-1N - Cristal unico SieScape 1-5 MHz",  cat:"Convex",        base:false, price:10322 },
+    { code:"L13-3N",  nombre:"L13-3N - Lineal ComboWave 3-13 MHz",       cat:"Lineal",        base:false, price:7001 },
+    { code:"L9-3",    nombre:"L9-3 - Lineal campo amplio 3-9 MHz",       cat:"Lineal",        base:false, price:7989 },
+    { code:"L13-3s",  nombre:"L13-3s - Lineal 3-13 MHz (MX7)",           cat:"Lineal",        base:false, price:5745 },
+    { code:"L14-6Ns", nombre:"L14-6Ns - Lineal con guia 6-14 MHz (MX7)", cat:"Lineal",        base:false, price:7338 },
+    { code:"L20-5s",  nombre:"L20-5s - Ultra-alta frec 5-20 MHz",        cat:"Lineal",        base:false, price:11467 },
+    { code:"L16-4Hs", nombre:"L16-4Hs - Hockey stick 4-16 MHz",          cat:"Lineal Hockey", base:false, price:8707 },
+    { code:"V10-4",   nombre:"V10-4 - Endocavitaria 4-10 MHz (N6)",      cat:"Endocavitaria", base:false, price:6238 },
+    { code:"V11-3B",  nombre:"V11-3B - Endocavitaria mango curvo",       cat:"Endocavitaria", base:false, price:7001 },
+    { code:"V11-3HB", nombre:"V11-3HB - Endocavitaria premium",          cat:"Endocavitaria", base:false, price:7989 },
+    { code:"P4-2",    nombre:"P4-2 - Phased 2-4 MHz (N6/N7)",            cat:"Phased Array",  base:false, price:6238 },
+    { code:"P4-2s",   nombre:"P4-2s - Phased 2-4 MHz (MX7)",             cat:"Phased Array",  base:false, price:5745 },
+    { code:"P8-2",    nombre:"P8-2 - Phased 2-8 MHz (N7-N9)",            cat:"Phased Array",  base:false, price:8729 },
+    { code:"P8-2s",   nombre:"P8-2s - Phased 2-8 MHz (MX7)",             cat:"Phased Array",  base:false, price:6889 },
+    { code:"SP5-1N",  nombre:"SP5-1N - Phased cristal unico (N8/N9)",    cat:"Phased Array",  base:false, price:9986 },
+    { code:"D7-2",    nombre:"D7-2 - 4D volumetrico 2-7 MHz (N6-N9)",    cat:"4D",            base:false, is4d:true, price:12477 },
+    { code:"SD8-1",   nombre:"SD8-1 - 4D cristal unico OB premium",      cat:"4D",            base:false, is4d:true, price:14967 },
+    { code:"D7-2s",   nombre:"D7-2s - 4D volumetrico (MX7)",             cat:"4D",            base:false, is4d:true, price:10322 },
+    { code:"DE11-3",  nombre:"DE11-3 - Endocavitaria 4D 3-11 MHz",       cat:"4D",            base:false, is4d:true, price:14474 },
+    { code:"CW2s",    nombre:"CW2s - Pencil CW 2 MHz (hemodinamia)",     cat:"CW Pencil",     base:false, price:2760 },
+    { code:"CW5s",    nombre:"CW5s - Pencil CW 5 MHz (cardiologia)",     cat:"CW Pencil",     base:false, price:3097 },
+  ],
+};
+
+var SW = {
+  m:[
+    { cat:"OB/GY",         items:["Smart OB (biometria fetal IA)","Smart NT (translucencia nucal)","Smart Face","4D (requiere sonda D6/D7-2m)","IVF","iPage","Smart 3D / Smart Trace"] },
+    { cat:"General / POC", items:["iScape View (panoramica)","Strain Elastography (NTE)","Smart HRI","Smart B-Line (pulmon)","Smart Bladder","iNeedle","Contrast Imaging UWN+","Glazing Flow","CPP"] },
+    { cat:"Cardiologia",   items:["CW Doppler","TDI Doppler tisular","Free Xros M/CM","TDI QA (MX5/MX6)","Stress Echo (MX5/MX6)","Tissue Tracking QA","AutoEF","RIMT / R-VQS","Auto DFR (MX7)","iVocal Plus (MX7)"] },
+  ],
+  s:[
+    { cat:"OB/GY",       items:["4D function","Smart OB","Smart NT","Smart Face","iLive / iLive Hyaline","STIC (cardiaco fetal - N7-N9)","Smart Planes CNS (N7-N9)","IVF","Smart Pelvic (N7-N9)","Glazing Flow","NICHE 3D","SCV / SCV+"] },
+    { cat:"Radiologia",  items:["iScape (panoramica)","NTE elastografia","iNeedle","Smart Bladder","Smart Track","Smart Breast (N7-N9)","Smart Thyroid (N7-N9)","Smart HRI","V-Mapping","RVQS / STQ / STE (N7-N9)","CPP","Contrast Imaging UWN+"] },
+    { cat:"Cardiologia", items:["CW Doppler","TDI (TVI/TEI/TVD/TVM)","Free Xros M/CM","Auto EF (N6-N9)","Stress Echo (N6-N9)","TDI QA 3000 (N8/N9)","Tissue Tracking QA (N7-N9)","V-Mapping","Smart Hip (N6-N9)","Smart B-Line"] },
+  ],
+};
+
+var ACCS = [
+  { nombre:"Carro motorizado premium",           precio:2500 },
+  { nombre:"Impresora de video Sony UP-X898MD",  precio:950  },
+  { nombre:"UPS 1.5 KVA",                        precio:480  },
+  { nombre:"Garantia extendida 2 anos",          precio:2400 },
+  { nombre:"Capacitacion in-situ (2 dias)",      precio:800  },
+  { nombre:"Kit porta-aguja / biopsia",           precio:350  },
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────
+var ST = { step:1, spec:null, equipo:null, txSel:{}, swSel:{}, accSel:{} };
+var HIST = [];
+
+// ─── CÁLCULOS ─────────────────────────────────────────────────────────────
+function txArr()    { return TX[ST.equipo.socket]; }
+function selTxArr() { return txArr().filter(function(_,i){ return ST.txSel[i]; }); }
+function baseSelArr(){ return selTxArr().filter(function(t){ return t.base; }); }
+function extraArr() { return selTxArr().filter(function(t){ return !t.base && !t.is4d; }); }
+function fourDArr() { return selTxArr().filter(function(t){ return t.is4d; }); }
+function txQuit()   { return 3 - baseSelArr().length; }
+
+function calcAdj() {
+  var eq   = ST.equipo;
+  var quit = txQuit();
+  var adj  = (quit > 0 ? -quit * eq.adj_tx_menos : 0)
+           + extraArr().reduce(function(s,t){ return s+t.price; },0)
+           + fourDArr().length * 6500;
+  return adj;
+}
+function calcAcc() {
+  return ACCS.reduce(function(s,a,i){ return s + (ST.accSel[i] ? a.precio : 0); }, 0);
+}
+function calcTotal() {
+  if (!ST.equipo) return 0;
+  return ST.equipo.base + calcAdj() + calcAcc();
+}
+function fmtUSD(n) { return "USD " + Math.round(n).toLocaleString(); }
+function fmtSign(n){ return (n>=0?"+":"") + fmtUSD(n); }
+
+// ─── NAV ──────────────────────────────────────────────────────────────────
+function showPanel(p) {
+  document.getElementById("panel-nueva").className = "panel" + (p==="nueva"?" active":"");
+  document.getElementById("panel-hist").className  = "panel" + (p==="hist"?" active":"");
+  if (p==="hist") renderHist();
+}
+
+function startNew() {
+  ST = { step:1, spec:null, equipo:null, txSel:{}, swSel:{}, accSel:{} };
+  document.querySelectorAll(".spec-card").forEach(function(c){ c.classList.remove("sel"); });
+  showPanel("nueva"); goStep(1);
+}
+
+function goStep(n) {
+  ST.step = n;
+  for (var i=1; i<=5; i++) {
+    document.getElementById("step"+i).style.display = (i===n) ? "block" : "none";
+    var el = document.getElementById("st"+i);
+    el.className = "step" + (i<n?" done":i===n?" active":"");
+  }
+  if (n===2) renderEquips();
+  if (n===3) renderTxStep();
+  if (n===4) renderExtras();
+  if (n===5) { document.getElementById("f-date").value = new Date().toISOString().split("T")[0]; renderPricePanel(); }
+}
+
+// ─── S1 ───────────────────────────────────────────────────────────────────
+document.getElementById("spec-grid").innerHTML = ESPECIALIDADES.map(function(s,i) {
+  return '<div class="spec-card" id="sc'+i+'" onclick="pickSpec('+i+')">'
+    + '<div class="spec-icon">'+s.icono+'</div>'
+    + '<div class="spec-name">'+s.nombre+'</div>'
+    + '<div class="spec-hint">'+s.hint+'</div></div>';
+}).join("");
+
+function pickSpec(i) {
+  ST.spec = ESPECIALIDADES[i];
+  document.querySelectorAll(".spec-card").forEach(function(c){ c.classList.remove("sel"); });
+  document.getElementById("sc"+i).classList.add("sel");
+  setTimeout(function(){ goStep(2); }, 150);
+}
+
+// ─── S2 ───────────────────────────────────────────────────────────────────
+function renderEquips() {
+  document.getElementById("spec-label").textContent = ST.spec.nombre;
+  var tierL = { prem:"Premium", mid:"Media gama", entry:"Entrada" };
+  var tierC = { prem:"t-prem",  mid:"t-mid",      entry:"t-entry" };
+  document.getElementById("equip-list").innerHTML = POR_ESPECIALIDAD[ST.spec.id].map(function(k) {
+    var e = EQUIPOS[k];
+    var sel = ST.equipo && ST.equipo.label===e.label;
+    return '<div class="equip-row'+(sel?" sel":"")+'" onclick="pickEquip(\''+k+'\')"><div class="equip-info">'
+      +'<div style="display:flex;gap:6px;margin-bottom:4px;">'
+      +'<span class="tier-pill '+tierC[e.tier]+'">'+tierL[e.tier]+'</span>'
+      +'<span class="socket-pill">'+e.socket+'-socket</span></div>'
+      +'<div class="equip-model">'+e.label+'</div>'
+      +'<div class="equip-desc">'+e.desc+'</div></div>'
+      +'<div class="price-col">'
+      +'<div class="price-main">'+fmtUSD(e.base)+'</div>'
+      +'<div class="price-sub">lista &middot; 3 TX + carrito</div>'
+      +'<div class="price-gs">Gs. '+Math.round(e.base*7850).toLocaleString()+'</div>'
+      +'</div></div>';
+  }).join("");
+}
+
+function pickEquip(k) {
+  ST.equipo = EQUIPOS[k]; ST.txSel={}; ST.swSel={}; ST.accSel={};
+  ST.txSel[0]=true; ST.txSel[1]=true; ST.txSel[2]=true;
+  goStep(3);
+}
+
+// ─── S3 ───────────────────────────────────────────────────────────────────
+function renderTxStep() {
+  var eq = ST.equipo;
+  document.getElementById("cfg-model").textContent = eq.label;
+  document.getElementById("cfg-socket").textContent = eq.socket+"-socket";
+  document.getElementById("combo-info").innerHTML =
+    "Precio lista con <strong>3 TX estandar</strong> (convex + lineal + endocavitaria): <strong>"+fmtUSD(eq.base)+"</strong>. "
+    +"Quitar TX del combo: <strong>-"+fmtUSD(eq.adj_tx_menos)+" c/u</strong>. "
+    +"Agregar TX adicionales: <strong>precio de lista individual</strong>. "
+    +"Sonda 4D dentro del combo: <strong>+USD 6.500</strong> (fuera: USD 9.000).";
+  renderTxList();
+}
+
+function renderTxList() {
+  var txs  = txArr();
+  var cats = [];
+  txs.forEach(function(t){ if (cats.indexOf(t.cat)<0) cats.push(t.cat); });
+  var html = "";
+  cats.forEach(function(cat) {
+    html += '<div class="cat-sep">'+cat+'</div>';
+    txs.forEach(function(t, i) {
+      if (t.cat!==cat) return;
+      var on   = !!ST.txSel[i];
+      var pl   = t.base
+        ? '<span style="font-size:11px;color:var(--gray-400);">incluido en combo base</span>'
+        : t.is4d
+          ? '<span style="font-size:11px;color:var(--navy);">+USD 6.500 en combo &middot; USD 9.000 separado</span>'
+          : '<span style="font-size:11px;color:var(--green);">+ '+fmtUSD(t.price)+' (precio lista)</span>';
+      html += '<div class="addon-row">'
+        +'<div class="chk'+(on?" on":"")+'" onclick="toggleTx('+i+')"></div>'
+        +'<div class="addon-body"><div class="addon-name">'+t.nombre
+        +(t.base?'<span class="badge-base">combo base</span>':'')
+        +(t.is4d?'<span class="badge-4d">4D</span>':'')
+        +'</div><div class="addon-price">'+pl+'</div></div></div>';
+    });
+  });
+  document.getElementById("tx-list").innerHTML = html;
+  updateTxCounter();
+}
+
+function toggleTx(i) { ST.txSel[i]=!ST.txSel[i]; renderTxList(); }
+
+function updateTxCounter() {
+  var n      = selTxArr().length;
+  var baseN  = baseSelArr().length;
+  var extraN = extraArr().length;
+  var fourN  = fourDArr().length;
+  var adj    = calcAdj();
+  document.getElementById("tx-count").textContent = n;
+  var dots="";
+  for (var i=0;i<3;i++) dots+='<div class="tx-dot'+(i<baseN?" base":" miss")+'"></div>';
+  for (var j=0;j<extraN+fourN;j++) dots+='<div class="tx-dot extra"></div>';
+  document.getElementById("tx-dots").innerHTML = dots;
+  var msgs=[];
+  if (txQuit()>0) msgs.push(txQuit()+" TX del combo quitado(s): -"+fmtUSD(txQuit()*ST.equipo.adj_tx_menos)+".");
+  if (extraN>0)   msgs.push(extraN+" TX adicional(es) a precio de lista.");
+  if (fourN>0)    msgs.push(fourN+" sonda(s) 4D: +USD "+(fourN*6500).toLocaleString()+" en combo.");
+  if (!msgs.length) msgs.push("Combo base estandar sin ajuste.");
+  document.getElementById("tx-msg").textContent = msgs.join(" ");
+  var adjEl = document.getElementById("tx-adj");
+  adjEl.textContent = fmtSign(adj);
+  adjEl.style.color = adj<0?"var(--red-text)":adj>0?"var(--green)":"var(--gray-900)";
+}
+
+// ─── S4 ───────────────────────────────────────────────────────────────────
+function renderExtras() {
+  document.getElementById("extras-title").textContent = ST.equipo.label+" - Modulos y accesorios";
+  var cats = SW[ST.equipo.socket];
+  var sw   = "";
+  cats.forEach(function(cat) {
+    sw += '<div class="cat-sep">'+cat.cat+'</div>';
+    cat.items.forEach(function(s, j) {
+      var key = cat.cat+"_"+j;
+      var on  = !!ST.swSel[key];
+      sw += '<div class="addon-row"><div class="chk'+(on?" on":"")+'" onclick="toggleSw(\''+key+'\')"></div>'
+        +'<div class="addon-body"><div class="addon-name">'+s+'</div>'
+        +'<div class="addon-price" style="color:var(--gray-400);">Incluido / consultar licencia adicional</div>'
+        +'</div></div>';
+    });
+  });
+  document.getElementById("sw-list").innerHTML = sw;
+  document.getElementById("acc-list").innerHTML = ACCS.map(function(a,i) {
+    return '<div class="addon-row"><div class="chk'+(ST.accSel[i]?" on":"")+'" onclick="toggleAcc('+i+')"></div>'
+      +'<div class="addon-body"><div class="addon-name">'+a.nombre+'</div>'
+      +'<div class="addon-price" style="color:var(--green);">+ '+fmtUSD(a.precio)+'</div></div></div>';
+  }).join("");
+}
+
+function toggleSw(k)  { ST.swSel[k]  = !ST.swSel[k];  renderExtras(); }
+function toggleAcc(i) { ST.accSel[i] = !ST.accSel[i]; renderExtras(); }
+
+// ─── S5 ───────────────────────────────────────────────────────────────────
+function renderPricePanel() {
+  var eq    = ST.equipo; if (!eq) return;
+  var adj   = calcAdj();
+  var acc   = calcAcc();
+  var total = calcTotal();
+  var gs    = Math.round(total*7850);
+  var payVal = document.getElementById("f-pay") ? document.getElementById("f-pay").value : "contado";
+
+  var html  = '<div class="px-line"><span>'+eq.label+' - combo base 3 TX + carrito</span><span>'+fmtUSD(eq.base)+'</span></div>';
+
+  if (txQuit()>0) html += '<div class="px-line px-neg"><span>- '+txQuit()+' TX del combo base (-'+fmtUSD(eq.adj_tx_menos)+' c/u)</span><span>-'+fmtUSD(txQuit()*eq.adj_tx_menos)+'</span></div>';
+  extraArr().forEach(function(t){ html+='<div class="px-line px-pos"><span>'+t.code+' adicional</span><span>+ '+fmtUSD(t.price)+'</span></div>'; });
+  fourDArr().forEach(function(t){ html+='<div class="px-line px-pos"><span>'+t.code+' 4D en combo</span><span>+ USD 6.500</span></div>'; });
+  ACCS.forEach(function(a,i){ if(ST.accSel[i]) html+='<div class="px-line px-pos"><span>'+a.nombre+'</span><span>+ '+fmtUSD(a.precio)+'</span></div>'; });
+
+  html += '<div class="px-total"><span>Total</span><span>'+fmtUSD(total)+'</span></div>';
+  html += '<div class="px-gs"><span>Referencia Gs. (x 7.850)</span><span>Gs. '+gs.toLocaleString()+'</span></div>';
+
+  if (payVal==="cuotas") {
+    var ant   = Math.round(total*0.3);
+    var cuota = Math.round((total-ant)/36);
+    html += '<div class="px-cuota"><span>Anticipo 30%</span><span>'+fmtUSD(ant)+'</span></div>';
+    html += '<div class="px-cuota"><span>36 cuotas con DEZETA</span><span>'+fmtUSD(cuota)+'/mes</span></div>';
+  }
+
+  var txNames = selTxArr().map(function(t){ return t.code; }).join(", ");
+  html += '<div style="font-size:10px;color:var(--gray-400);margin-top:8px;padding-top:8px;border-top:1px solid var(--gray-200);">Transductores: '+(txNames||"-")+' &middot; Tipo de cambio ref.: 7.850 Gs./USD</div>';
+
+  document.getElementById("price-panel").innerHTML = html;
+}
+
+// ─── GUARDAR ──────────────────────────────────────────────────────────────
+function guardarCot() {
+  var payload = buildPayload();
+  fetch("/api/guardar", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)
+  }).then(function(r){ return r.json(); }).then(function() {
+    HIST.unshift(payload);
+    var al = document.getElementById("saved-alert");
+    al.classList.add("show");
+    setTimeout(function(){ al.classList.remove("show"); }, 3000);
+  });
+}
+
+// ─── GENERAR DOCX ─────────────────────────────────────────────────────────
+function generarDocx() {
+  var btn   = document.getElementById("btn-docx");
+  var label = document.getElementById("btn-docx-label");
+  btn.disabled = true;
+  label.innerHTML = '<div class="spinner"></div> Generando...';
+
+  var payload = buildPayload();
+
+  fetch("/api/generar", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)
+  }).then(function(res) {
+    if (!res.ok) return res.json().then(function(e){ throw new Error(e.error); });
+    var cd = res.headers.get("Content-Disposition") || "";
+    var match = cd.match(/filename="([^"]+)"/);
+    var filename = match ? match[1] : "Cotizacion_DEZETA.docx";
+    return res.blob().then(function(blob){ return { blob: blob, filename: filename }; });
+  }).then(function(data) {
+    var url  = URL.createObjectURL(data.blob);
+    var a    = document.createElement("a");
+    a.href   = url; a.download = data.filename; a.click();
+    URL.revokeObjectURL(url);
+    label.textContent = "Descargar DOCX";
+    btn.disabled = false;
+  }).catch(function(err) {
+    var errEl = document.getElementById("err-alert");
+    errEl.textContent = "Error: " + err.message;
+    errEl.classList.add("show");
+    setTimeout(function(){ errEl.classList.remove("show"); }, 5000);
+    label.textContent = "Descargar DOCX";
+    btn.disabled = false;
+  });
+}
+
+function buildPayload() {
+  var swCats = SW[ST.equipo.socket];
+  var swSel  = [];
+  swCats.forEach(function(cat) {
+    cat.items.forEach(function(s,j) {
+      if (ST.swSel[cat.cat+"_"+j]) swSel.push(s);
+    });
+  });
+  var accSel = ACCS.filter(function(_,i){ return ST.accSel[i]; });
+  var pay    = document.getElementById("f-pay");
+  var payVal = pay ? pay.value : "contado";
+  var total  = calcTotal();
+  return {
+    cliente:      document.getElementById("f-client").value || "",
+    ruc:          document.getElementById("f-ruc").value    || "",
+    contacto:     document.getElementById("f-contact").value|| "",
+    ciudad:       "Asuncion",
+    fecha:        document.getElementById("f-date").value   || new Date().toISOString().split("T")[0],
+    ejecutivo:    document.getElementById("f-exec").value,
+    condPago:     pay ? pay.options[pay.selectedIndex].text : "Contado",
+    obs:          document.getElementById("f-obs").value    || "",
+    especialidad: ST.spec ? ST.spec.nombre : "",
+    equipo:       ST.equipo,
+    txSelBase:    baseSelArr(),
+    txExtra:      extraArr(),
+    tx4D:         fourDArr(),
+    txQuitados:   txQuit(),
+    software:     swSel,
+    accesorios:   accSel,
+    totalUSD:     total,
+    esCuotas:     payVal==="cuotas",
+    anticipo:     Math.round(total*0.3),
+    cuota:        Math.round((total-Math.round(total*0.3))/36),
+  };
+}
+
+// ─── HISTORIAL ────────────────────────────────────────────────────────────
+function renderHist() {
+  fetch("/api/historial").then(function(r){ return r.json(); }).then(function(data) {
+    var el = document.getElementById("hist-list");
+    if (!data.length) { el.innerHTML='<div class="empty-state">No hay cotizaciones guardadas.</div>'; return; }
+    el.innerHTML = data.map(function(h) {
+      return '<div class="hist-row"><div style="flex:1;"><div class="hist-client">'+(h.cliente||"Sin nombre")+'</div>'
+        +'<div class="hist-sub">'+(h.equipo||"-")+' &middot; '+(h.especialidad||"-")+'</div></div>'
+        +'<div style="font-size:11px;color:var(--gray-400);">'+(h.fecha||"")+'</div>'
+        +'<div class="hist-total">'+fmtUSD(h.totalUSD||0)+'</div>'
+        +'<span class="tier-pill t-mid">'+(h.condPago||"-")+'</span>'
+        +'</div>';
+    }).join("");
+  });
+}
+</script>
+</body>
+</html>
